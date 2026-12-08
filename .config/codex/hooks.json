@@ -18,6 +18,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$HOME/.codex/hooks/rex-resume-report.sh\" hook",
+            "timeout": 5
+          }
+        ]
       }
     ]
   }

@@ -18,9 +18,26 @@
 # system packages（旧 .Brewfile + brew タスク）
 # ---------------------------------------------------------------------------
 # 注: mise の brew backend は brew CLI を呼ばず Homebrew API から直接メタデータを
-# 取得する。API メタデータを公開しないサードパーティ tap（hashicorp/tap, k1LoW/tap
-# など）の formula は install/upgrade できないため、それらは下の bootstrap タスクで
-# `brew install` する（brew 側に置けば `brew upgrade` で面倒を見られる）。
+# 取得する。API メタデータを公開しないサードパーティ tap の formula は、tap の checkout
+# にある formula を mise が読み、tap が宣言する bottle を入れる（mise 2026.11 以降）。
+# そのため tap は下の [bootstrap.brew.taps] に URL で宣言する。
+
+# Xcode Command Line Tools を packages より前に softwareupdate で入れる。
+# `xcode-select --install` のダイアログを待たずに済み、SSH 越しの初回構築でも止まらない。
+[bootstrap.macos]
+command_line_tools = true
+
+# mise が入れた cask に Homebrew のメタデータを書き、以後の更新を Homebrew に渡す。
+# 既存の cask はほぼ brew で入れたもので、日常の更新は `brew upgrade` に揃えているため、
+# mise が入れた cask だけ `brew outdated` に出ない状態を作らない。Homebrew 6.0.22 以上が要る。
+[bootstrap.brew]
+homebrew_metadata = true
+
+[bootstrap.brew.taps]
+"hashicorp/tap" = "https://github.com/hashicorp/homebrew-tap.git"
+"k1LoW/tap" = "https://github.com/k1LoW/homebrew-tap.git"
+"rjyo/moshi" = "https://github.com/rjyo/homebrew-moshi.git"
+
 [bootstrap.packages]
 # CLI formulae
 "brew:act" = "latest"
@@ -47,6 +64,10 @@
 "brew:luajit" = "latest"        # 旧 Brewfile では --HEAD 指定。native では版指定を表現できないため latest
 "brew:luarocks" = "latest"
 "brew:mas" = "latest"           # mas: エントリの導入に必要
+"brew:k1LoW/tap/mo" = "latest"
+# moshi-hook は iPhone の Moshi アプリから herdr / Claude Code を操作するためのホスト側 daemon。
+# 導入後のペアリング（moshi-hook host setup）はデバイス固有かつ対話的なので bootstrap には含めない。
+"brew:rjyo/moshi/moshi-hook" = "latest"
 "brew:mosh" = "latest"
 "brew:neovim" = "latest"
 "brew:pam-reattach" = "latest"  # herdr / tmux 配下でも sudo の Touch ID を効かせる（下の bootstrap タスクで PAM に組み込む）
@@ -59,6 +80,7 @@
 "brew:rustup" = "latest"        # 旧 Brewfile は rustup-init（現在の formula 名は rustup）
 "brew:sheldon" = "latest"
 "brew:starship" = "latest"
+"brew:hashicorp/tap/terraform" = "latest"
 "brew:tesseract" = "latest"     # 文字の層が無い PDF の OCR（imozuru skill）
 "brew:tree" = "latest"
 "brew:tree-sitter" = "latest"
@@ -80,21 +102,27 @@
 "brew-cask:cursor" = "latest"
 "brew-cask:deepl" = "latest"
 "brew-cask:discord" = "latest"
-# docker-desktop は bootstrap タスク側で brew から入れる（下記参照）
-# firefox も同様に bootstrap タスク側で brew から入れる（下記参照）
+"brew-cask:docker-desktop" = "latest"
+"brew-cask:firefox" = "latest"
 "brew-cask:font-udev-gothic-nf" = "latest"
 "brew-cask:google-chrome" = "latest"
-# google-japanese-ime / gyazo も bootstrap タスク側で brew から入れる（下記参照）
+# pkg インストーラ形式の cask。新規導入時だけ sudo を求める。導入済みなら Homebrew 管理の
+# cask として照合だけで済む。
+"brew-cask:google-japanese-ime" = "latest"
+"brew-cask:gyazo" = "latest"
 "brew-cask:imageoptim" = "latest"
 "brew-cask:iterm2" = "latest"
 "brew-cask:muzzle" = "latest"
 "brew-cask:nani" = "latest"
-# tinycast も bootstrap タスク側で brew から入れる（下記参照）
 "brew-cask:sequel-ace" = "latest"
 "brew-cask:slack" = "latest"
 "brew-cask:spotify" = "latest"
-# visual-studio-code も bootstrap タスク側で brew から入れる（下記参照）
-# zoom も bootstrap タスク側で brew から入れる（下記参照）
+# ランチャー。Raycast から移行した（Raycast のエクスポート .rayconfig と、
+# ~/.config/raycast/extensions に入っている Raycast 拡張をそのまま取り込める）。
+# 本体は毎日自己更新する。
+"brew-cask:tinycast" = "latest"
+"brew-cask:visual-studio-code" = "latest"
+"brew-cask:zoom" = "latest"
 # Mac App Store（数値は ADAM ID）
 # 宣言するのは導入済みのものだけ。未導入の mas エントリを入れようとすると
 # `mas install` が sudo を要求し、非対話実行では TTY がなく bootstrap 全体が落ちる。
@@ -123,9 +151,11 @@ adopt = true
 # dotfiles に同梱しないが環境の一部として要るものを、ghq レイアウトのパスへ clone する。
 # switchyard-bundle は pi の呼び先を振り分けるルータのコンテナ定義。クライアントを
 # 選ばない作りなので dotfiles とは分けてある（実際の起動は .bin.local/switchyard-serve）。
+# optional にしておくのは、回線や GitHub の都合で clone に失敗しても環境構築の残りを
+# 止めないため。失敗した回は警告だけ出て、次の `mise bootstrap` で取り直す。
 # ---------------------------------------------------------------------------
 [bootstrap.repos]
-"~/src/github.com/reona5/switchyard-bundle" = { url = "https://github.com/reona5/switchyard-bundle.git" }
+"~/src/github.com/reona5/switchyard-bundle" = { url = "https://github.com/reona5/switchyard-bundle.git", optional = true }
 
 # ---------------------------------------------------------------------------
 # dotfiles の symlink（旧 link タスク）
@@ -159,6 +189,7 @@ adopt = true
 "~/.zsh" = { source = ".config/zsh", mode = "symlink" }
 "~/.codex/config.toml" = { source = ".config/codex/config.toml", mode = "symlink" }
 "~/.codex/hooks.json" = { source = ".config/codex/hooks.json", mode = "symlink" }
+"~/.codex/hooks" = { source = ".config/codex/hooks", mode = "symlink" }
 "~/.codex/review-correctness.config.toml" = { source = ".config/codex/review-correctness.config.toml", mode = "symlink" }
 # pi も ~/.claude と同じ理由でディレクトリごとは張らない。~/.pi/agent/ には
 # auth.json（provider の資格情報）と models-store.json（取得済みモデルカタログ）が
@@ -177,15 +208,44 @@ adopt = true
 # ---------------------------------------------------------------------------
 # macOS のシステム設定（旧 defaults タスク）
 # ドメインごとに key = value。値の型（int / float / bool / string）で自動判別
+# mise 2026.11 で [bootstrap.macos.defaults] から [bootstrap.settings.macos.defaults] へ
+# 移った。古い書き方も 2028.5.0 までは読まれるが、新しい書き方は 2026.11 より前の mise では
+# 無視される。
 # ---------------------------------------------------------------------------
-[bootstrap.macos.defaults]
+[bootstrap.settings.macos.defaults]
 "NSGlobalDomain" = { NSAutomaticCapitalizationEnabled = false, AppleInterfaceStyle = "Dark", KeyRepeat = 2, InitialKeyRepeat = 15, "com.apple.trackpad.scaling" = 3.0, AppleShowAllExtensions = true }
-"com.apple.dock" = { launchanim = false, autohide = true, tilesize = 59, magnification = false }
+# Dock は tilesize を実数で保存するので、整数で書くと値が同じでも型が違うとして差分になる。
+"com.apple.dock" = { launchanim = false, autohide = true, tilesize = 61.0, magnification = false }
 "com.apple.finder" = { DisableAllAnimations = true, AppleShowAllFiles = true, ShowStatusBar = true, ShowPathbar = true }
 "com.apple.menuextra.clock" = { DateFormat = "EEE d MMM HH:mm" }
 "com.apple.menuextra.battery" = { ShowPercent = "YES" }
 # Rex: テーマ色を Display P3 として読み（Alacritty と同じ見え方）、非フォーカスのペインは背景だけ暗くする
 "com.superlogical.rex" = { "Workspace.terminalUsesDisplayP3" = true, "Workspace.inactivePaneFadeMode" = "surface" }
+
+# ---------------------------------------------------------------------------
+# /etc 配下のシステムファイル
+# sudo の認証を Touch ID で通す。/etc/pam.d/sudo_local は OS アップデートを跨いで
+# 残るローカル設定で、/etc/pam.d/sudo の `auth include sudo_local` から読まれる。
+# ファイル全体をこの宣言が持つ（block ではなく content）のは、sudo_local が
+# このための専用ファイルで、他に書き込むものがないため。mise は書き込みが必要な
+# ときだけ sudo を使う。packages の後に適用されるので、pam-reattach は入っている。
+#
+# pam_tid.so だけでは herdr / tmux のペイン内で Touch ID が出ない。multiplexer の
+# セッションは GUI の Aqua セッションから切り離されており、Touch ID のプロンプトを
+# 出せないため。pam_reattach.so が元のセッションに再アタッチしてこれを解消するので、
+# 必ず pam_tid.so より前に置く。ignore_ssh で SSH ログイン時は無効化する
+# （リモートに Touch ID は無く、パスワードにフォールバックさせる）。
+# template = true が無いと content の {{ }} は展開されず、そのまま書かれる。
+# ---------------------------------------------------------------------------
+[bootstrap.files."/etc/pam.d/sudo_local"]
+content = """
+auth       optional       {{ system_brew_prefix }}/lib/pam/pam_reattach.so ignore_ssh
+auth       sufficient     pam_tid.so
+"""
+template = true
+owner = "root"
+group = "wheel"
+mode = "0644"
 
 # ---------------------------------------------------------------------------
 # ログインシェル（旧 install.sh の chsh）
@@ -224,7 +284,7 @@ fi
 # 宣言で表せない補助（bootstrap の step 8 で自動実行される escape hatch）
 # ---------------------------------------------------------------------------
 [tasks.bootstrap]
-description = "uv / pnpm global / Switchyard / pi 拡張 / tap formula / herdr プラグイン / agent skill / Capsomnia を導入する"
+description = "uv / pnpm global / Switchyard / pi 拡張 / node 依存の formula / herdr プラグイン / agent skill / Capsomnia を導入する"
 run = [
   "curl -LsSf https://astral.sh/uv/install.sh | sh",
   "command -v pnpm >/dev/null 2>&1 && pnpm -g i || true",
@@ -240,11 +300,6 @@ if command -v pi >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
   done
 fi
 ''',
-  # mise の brew backend で扱えないサードパーティ tap の formula は brew で入れる。
-  # brew 管理下に置くので、以後は `brew upgrade` でまとめてアップグレードできる。
-  # moshi-hook は iPhone の Moshi アプリから herdr / Claude Code を操作するためのホスト側 daemon。
-  # 導入後のペアリング（moshi-hook host setup）はデバイス固有かつ対話的なので bootstrap には含めない。
-  "command -v brew >/dev/null 2>&1 && brew install hashicorp/tap/terraform k1LoW/tap/mo rjyo/moshi/moshi-hook || true",
   # node に依存する formula は本家 brew で入れる。formula 自体は mise の brew backend でも
   # 扱えるが、node はさらに ada-url を引き、そこで既存の brew インストールと衝突する:
   # brew は ada-url 3.4.4 を /opt/homebrew/lib へリンク済みで、mise は自分が入れた覚えの
@@ -254,17 +309,12 @@ fi
   # なお node 本体は [tools] の mise 管理（24）が PATH 上の正で、ここで入る brew の node は
   # これらの依存として Cellar に居るだけ。
   "command -v brew >/dev/null 2>&1 && brew install devcontainer hermes-agent || true",
-  # docker-desktop cask は binary の link 先を /usr/local/bin 直書きで宣言しており、
-  # link 先が /opt/homebrew 配下でないと拒否する mise の brew-cask では扱えない。
-  # 本家 brew なら /usr/local への link を問題なく処理するので brew で入れる。
-  # brew 管理下に置くので、以後は `brew upgrade --cask` でアップグレードできる。
-  "command -v brew >/dev/null 2>&1 && brew install --cask docker-desktop || true",
   '''
 # pi の呼び先を振り分ける Switchyard のルータはコンテナで動かす。定義は dotfiles では
 # なく reona5/switchyard-bundle にあり、ここではイメージを用意するだけ。PyPI の Python 版
 # CLI は使わない（ルーティングの実体は Rust 側に移り、Python の native path は upstream で
-# deprecated）。clone 自体は上の [bootstrap.repos] が step 2 で済ませている。
-# docker-desktop の導入より後に置いてあるのは、その順でないと参照できないため。
+# deprecated）。clone 自体は上の [bootstrap.repos] が済ませ、docker-desktop も
+# [bootstrap.packages] が先に入れている。
 #
 # イメージは crates.io から switchyard-server をビルドするので初回は数分かかる。
 # 既にあれば何もしない。定義が無い・Docker が動いていない環境では案内だけ出して先へ進む
@@ -283,30 +333,6 @@ elif ! docker image inspect switchyard-switchyard >/dev/null 2>&1; then
     || echo "switchyard: image build failed; retry with \\`switchyard-serve build\\`."
 fi
 ''',
-  # mise の brew-cask が未対応のアーティファクト種別を使う cask も brew で入れる。
-  # mise は未知の種別に当たると bootstrap 全体を fail させるため、宣言から外す必要がある。
-  #   firefox: command_wrapper（`firefox` CLI のラッパー）
-  #   zoom:    postflight_steps
-  # brew 管理下に置くので、以後は `brew upgrade --cask` でアップグレードできる。
-  "command -v brew >/dev/null 2>&1 && brew install --cask firefox zoom || true",
-  # pkg インストーラ形式の cask も brew で入れる。mise の brew-cask はこれを
-  # 導入済みと判定できず毎回 `sudo installer` を叩こうとするため、非対話実行では
-  # TTY がなく必ず失敗し、bootstrap 全体が止まる。
-  #   google-japanese-ime: 実体が /Applications でなく /Library/Input Methods/ に入る
-  #   gyazo:               pkg artifact
-  # brew なら導入済みを正しく検出してスキップする（新規導入時のみ sudo を求める）。
-  "command -v brew >/dev/null 2>&1 && brew install --cask google-japanese-ime gyazo || true",
-  # 配布 URL に拡張子がない cask も brew で入れる。mise の brew-cask は URL から
-  # アーカイブ形式を判定するため展開に失敗し、`app artifact ... was not found` で落ちる。
-  #   visual-studio-code: https://update.code.visualstudio.com/<ver>/darwin-arm64/stable
-  "command -v brew >/dev/null 2>&1 && brew install --cask visual-studio-code || true",
-  # ランチャー。Raycast から移行した（Raycast のエクスポート .rayconfig と、
-  # ~/.config/raycast/extensions に入っている Raycast 拡張をそのまま取り込める）。
-  # サードパーティ tap 配布で、Homebrew は `brew trust` した tap しか読み込まない。
-  # trust の記録は $XDG_CONFIG_HOME/homebrew/trust.json（dotfiles 管理外）に入るので、
-  # 宣言では表せず bootstrap で trust してから入れる。どちらも冪等。
-  # 本体は毎日自己更新し、`brew upgrade` は意図的にスキップされる。
-  "command -v brew >/dev/null 2>&1 && brew trust --tap abue-ammar/tinycast && brew install --cask abue-ammar/tinycast/tinycast || true",
   # herdr プラグイン（GitHub 配布・dotfiles にはファイルを持たないため bootstrap で導入）。
   # hunk レビュー統合。冪等（導入済みなら再取得のみ）。
   "command -v herdr >/dev/null 2>&1 && herdr plugin install yuucu/herdr-hunk --yes || true",
@@ -367,53 +393,26 @@ if [ ! -d "/Applications/Capsomnia.app" ]; then
   fi
 fi
 ''',
-  '''
-# sudo の認証を Touch ID で通す。/etc/pam.d/sudo_local は OS アップデートを跨いで
-# 残るローカル設定で、/etc/pam.d/sudo の `auth include sudo_local` から読まれる。
-# /etc 配下なので [dotfiles] の symlink では管理できず、ここで作る（要 sudo）。
-#
-# pam_tid.so だけでは herdr / tmux のペイン内で Touch ID が出ない。multiplexer の
-# セッションは GUI の Aqua セッションから切り離されており、Touch ID のプロンプトを
-# 出せないため。pam_reattach.so が元のセッションに再アタッチしてこれを解消するので、
-# 必ず pam_tid.so より前に置く。ignore_ssh で SSH ログイン時は無効化する
-# （リモートに Touch ID は無く、パスワードにフォールバックさせる）。
-# 内容が一致していれば何もしない（冪等）。
-reattach="$(brew --prefix 2>/dev/null)/lib/pam/pam_reattach.so"
-if [ -f "$reattach" ]; then
-  desired="auth       optional       $reattach ignore_ssh
-auth       sufficient     pam_tid.so"
-else
-  desired="auth       sufficient     pam_tid.so"
-fi
-# sudo が使えない実行（TTY なし・非対話）では書き込みをスキップする。ここで落とすと
-# bootstrap 全体が失敗するため、案内だけ出して先に進める。
-if [ "$(cat /etc/pam.d/sudo_local 2>/dev/null)" != "$desired" ]; then
-  if sudo -n true 2>/dev/null; then
-    printf '%s\n' "$desired" | sudo tee /etc/pam.d/sudo_local >/dev/null
-    sudo chmod 644 /etc/pam.d/sudo_local
-  else
-    echo "sudo_local: skipped (sudo unavailable). Run \`sudo -v && mise run bootstrap\` to apply."
-  fi
-fi
-''',
 ]
 
 # ---------------------------------------------------------------------------
 # 日常の更新（brew update && brew upgrade 相当をまとめる）
 #   mise run update
 #
-# 更新対象は 3 系統に分かれており、どれか 1 つでは全部は上がらない:
-#   1. brew            [bootstrap.packages] の formula / cask と、bootstrap タスクが
-#                      brew install しているもの（tap formula・cask 群）、そして mise 本体。
-#                      mise の brew backend で入れたものも Cellar に居るので brew outdated に出る。
-#                      `mise bootstrap` は導入済みならスキップするだけでアップグレードはしないため、
+# 更新は 2 段に分かれており、どちらか 1 つでは全部は上がらない:
+#   1. brew upgrade    Homebrew が持っている formula と cask、そして mise 本体。
+#                      cask はほぼすべて Homebrew の管理下にあり（homebrew_metadata = true で
+#                      mise が入れた cask も Homebrew に渡す）、`mise bootstrap --upgrade` は
+#                      Homebrew 管理の cask を「managed by Homebrew」として触らない。
 #                      これらを上げられるのは brew だけ。
-#   2. mise upgrade    ~/.config/mise/config.toml の [tools]（ランタイム・cargo・github backend）。
-#                      config が "latest" 指定なので範囲指定を気にせず最新へ上がる。
-#   3. mise run bootstrap
-#                      brew では戻せないものの復元。特に hermes-agent の slack extra は venv ごと
-#                      Cellar 配下にあり `brew upgrade hermes-agent` で消えるため、brew の後に
-#                      流す必要がある。ついでに uv / pnpm global / pi 拡張も最新化される。冪等。
+#   2. mise bootstrap --upgrade
+#                      足りないものを入れたうえで、[bootstrap.packages] の残り（mas など）と
+#                      ~/.config/mise/config.toml の [tools] を上げる。最後に bootstrap タスクも
+#                      流れるので、brew では戻せないものもここで戻る。特に hermes-agent の
+#                      slack extra は venv ごと Cellar 配下にあり `brew upgrade hermes-agent` で
+#                      消えるため、brew の後に流す必要がある。uv / pnpm global / pi 拡張も最新化される。
+#                      以前は `mise upgrade` と `mise run bootstrap` を別々に流していたが、
+#                      この 1 回でどちらも済む。
 #
 # brew upgrade は formula と cask の両方を見る（--cask の指定は要らない）。--greedy は付けない。
 # 自前で自動更新する cask まで brew が上書きしてしまい、「brew に任せない」判断と衝突するため。
@@ -422,7 +421,7 @@ fi
 # 注: このタスクは対話的に（自分のシェルから）実行すること。sudo を要求する箇所が 2 つある。
 #   - 自己更新機構を持つ cask（Slack / Google Chrome）は /Applications 配下が root:wheel に
 #     なっており、chown に sudo が要る。無いと `Permission denied @ apply2files` で失敗する。
-#   - bootstrap の sudo_local（Touch ID）と Capsomnia。こちらは案内を出してスキップされる。
+#   - /etc/pam.d/sudo_local（Touch ID）に差分があるときの書き込みと、Capsomnia の導入。
 # 先に `sudo -v` を済ませておくと途中で止まらない。あわせて対象アプリは終了しておくこと。
 # ---------------------------------------------------------------------------
 [tasks.update]
@@ -432,13 +431,12 @@ run = [
 if command -v brew >/dev/null 2>&1; then
   brew update
   # cask は対象アプリが起動していると chown に失敗し、その 1 本のために brew 全体が
-  # 非ゼロで終わる。ここで止めると後続の mise upgrade まで巻き添えになるので、案内だけ
+  # 非ゼロで終わる。ここで止めると後続の mise bootstrap まで巻き添えになるので、案内だけ
   # 出して先へ進める（失敗した cask はアプリを終了してから brew upgrade を流し直す）。
   brew upgrade || echo "brew upgrade: 一部失敗。起動中のアプリを終了してから \`brew upgrade\` を流し直すこと。"
 else
   echo "brew not found; skipping system packages"
 fi
 ''',
-  "mise upgrade",
-  "mise run bootstrap",
+  "mise bootstrap --upgrade --yes",
 ]

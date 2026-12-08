@@ -23,7 +23,8 @@ if [[ -t 0 ]]; then
 
   _cached_eval starship starship init zsh
   _cached_eval direnv direnv hook zsh
-  _cached_eval mise mise activate zsh
+  # mise の出力は起動時の PATH を書き込むのでキャッシュしない。古い PATH で上書きされ、.zshenv などで足した分が消える
+  eval "$(mise activate zsh)"
 
   unfunction _cached_eval
   unset _zsh_cache_dir _sheldon_cache _sheldon_toml

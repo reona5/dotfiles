@@ -162,6 +162,31 @@ nvim -R + -c "luafile $l" "$f"
   end,
 }
 
+-- 新しいタブを左右に分け、左でエージェント、右でシェルを開く。どちらもフォーカス中のペインの作業ディレクトリで始める。
+-- エージェントは command で直接起動せず、シェルに initial_input で打ち込む。終了してもペインが閉じずにシェルへ戻る
+local agent_command = "claude --dangerously-skip-permissions"
+
+rex.action{
+  name = "agent_tab",
+  title = "Open Agent and Shell Tab",
+  run = function(ctx)
+    local cwd = current_dir(ctx)
+    local w, err = rex.session.new_window{
+      layout = rex.layout.horizontal(0.5,
+        rex.layout.block{ flavor = shell, options = { cwd = cwd, initial_input = agent_command .. "\r" } },
+        rex.layout.block{ flavor = shell, options = { cwd = cwd } }),
+      focus = true,
+    }
+    if err ~= nil then error(err, 0) end
+    -- new_window の focus はサーバー側のアクティブなタブを変えるだけで、アプリは自分で選んだタブを表示し続ける。
+    -- そのためアプリにも選ばせる。queue は run が返ったあとに実行されるので、アプリが新しいタブを知ってから届く
+    rex.client.queue("session.select",{ session_id = ctx.session_id, window_id = w.window_id })
+    return { window_id = w.window_id, block_ids = w.block_ids }
+  end,
+}
+
+rex.bind("cmd+t", "agent_tab")
+
 -- 旧 bind Space popup / bind g popup lazygit
 rex.bind("ctrl+q>space", "popup_shell")
 rex.bind("ctrl+q>g", "popup_lazygit")

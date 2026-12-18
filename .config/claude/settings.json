@@ -9,7 +9,17 @@
       "Read(.env.*)",
       "Read(secrets/**)",
       "Read(**/config/credentials.json)",
-      "Bash(sudo *)"
+      "Bash(sudo *)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(git * --hard*)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)",
+      "Bash(npm publish *)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -186,7 +196,10 @@
   "language": "japanese",
   "outputStyle": "Plain Japanese",
   "sandbox": {
-    "enabled": false,
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
     "network": {
       "allowedDomains": [
         "github.com",
@@ -211,6 +224,7 @@
       "strictAllowlist": true,
       "allowUnixSockets": [
         "~/.gnupg/S.gpg-agent",
+        "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock",
         "/tmp/claude-501",
         "/private/tmp/claude-501"
       ],

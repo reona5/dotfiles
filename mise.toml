@@ -109,7 +109,7 @@ homebrew_metadata = true
 # pkg インストーラ形式の cask。新規導入時だけ sudo を求める。導入済みなら Homebrew 管理の
 # cask として照合だけで済む。
 "brew-cask:google-japanese-ime" = "latest"
-"brew-cask:gyazo" = "latest"
+# gyazo は下の bootstrap タスク側で brew から入れる（下記参照）
 "brew-cask:imageoptim" = "latest"
 "brew-cask:iterm2" = "latest"
 "brew-cask:muzzle" = "latest"
@@ -284,7 +284,7 @@ fi
 # 宣言で表せない補助（bootstrap の step 8 で自動実行される escape hatch）
 # ---------------------------------------------------------------------------
 [tasks.bootstrap]
-description = "uv / pnpm global / Switchyard / pi 拡張 / node 依存の formula / herdr プラグイン / agent skill / Capsomnia を導入する"
+description = "uv / pnpm global / Switchyard / pi 拡張 / node 依存の formula / herdr プラグイン / agent skill / Gyazo / Capsomnia を導入する"
 run = [
   "curl -LsSf https://astral.sh/uv/install.sh | sh",
   "command -v pnpm >/dev/null 2>&1 && pnpm -g i || true",
@@ -309,6 +309,24 @@ fi
   # なお node 本体は [tools] の mise 管理（24）が PATH 上の正で、ここで入る brew の node は
   # これらの依存として Cellar に居るだけ。
   "command -v brew >/dev/null 2>&1 && brew install devcontainer hermes-agent || true",
+  '''
+# Gyazo の cask は pkg を自動では実行しない形（installer manual）で宣言されている。mise の
+# brew-cask はこの形を扱えず、未導入のマシンでは dry-run の時点で packages 全体が落ちる。
+# brew も pkg を Caskroom に置くだけなので、続けて installer で入れる（要 sudo）。
+# 更新はアプリ自身が行う。sudo が使えない実行では、案内だけ出して先に進める。
+if [ ! -d "/Applications/Gyazo.app" ] && command -v brew >/dev/null 2>&1; then
+  if sudo -n true 2>/dev/null; then
+    if brew install --cask gyazo; then
+      sudo installer -pkg "$(brew --caskroom)"/gyazo/*/Gyazo-*.pkg -target / \
+        || echo "Gyazo: installer failed. Re-run \`sudo -v && mise run bootstrap\`."
+    else
+      echo "Gyazo: brew install failed. Re-run \`sudo -v && mise run bootstrap\`."
+    fi
+  else
+    echo "Gyazo: skipped (sudo unavailable). Run \`sudo -v && mise run bootstrap\` to install."
+  fi
+fi
+''',
   '''
 # pi の呼び先を振り分ける Switchyard のルータはコンテナで動かす。定義は dotfiles では
 # なく reona5/switchyard-bundle にあり、ここではイメージを用意するだけ。PyPI の Python 版

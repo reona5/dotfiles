@@ -17,8 +17,12 @@ export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PNPM_HOME:$PATH"
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 export PATH="$HOME/.bin.local:$PATH"
-# Rex のペイン内では Rex が渡す REX_BIN_DIR に rex CLI があるので PATH に通す
-[[ -n "$REX_BIN_DIR" ]] && export PATH="$REX_BIN_DIR:$PATH"
+# rex CLI のディレクトリを PATH に通す。Rex のペイン内では Rex が REX_BIN_DIR で渡すが、
+# Claude Desktop など Rex の外で起動したシェルでは空なので、同じ場所を既定値にする。
+# アプリ本体に同梱の rex ではなくこちらを使うのは、動いているサーバーと版を揃えるため
+_rex_bin_dir="${REX_BIN_DIR:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS}"
+[[ -x "$_rex_bin_dir/rex" ]] && export PATH="$_rex_bin_dir:$PATH"
+unset _rex_bin_dir
 # Install JSR dependencies for zeno.zsh
 export DENO_TLS_CA_STORE=system
 

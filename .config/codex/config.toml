@@ -118,6 +118,10 @@ args = ["mcp"]
 cwd = "."
 enabled = false
 
+[mcp_servers.solidcraft]
+command = "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
+args = ["mcp"]
+
 [desktop]
 conversationDetailMode = "STEPS_PROSE"
 ambient-suggestions-enabled = true

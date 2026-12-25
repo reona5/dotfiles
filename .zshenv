@@ -30,3 +30,11 @@ if [[ ${HOST%%.*} == silen-mac-mini ]]; then
 fi
 
 [[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
+
+# NVIDIA NOCA は Docker の場所を DOCKER_HOST の絶対パスの unix:// からしか読まず、
+# docker context の設定は見ないので、Docker Desktop のソケットを明示する。
+# Docker Desktop が無いマシンでは設定しない
+[[ -d "$HOME/.docker/run" ]] && export DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"
+# NOCA が cosign を探すのは /usr/bin と /usr/local/bin と /opt/homebrew/bin だけで、
+# 版を v3.1.3 に合わせるため ~/.local/bin に直接置いた cosign は見つけられない
+[[ -x "$HOME/.local/bin/cosign" ]] && export NOCA_COSIGN_BIN="$HOME/.local/bin/cosign"

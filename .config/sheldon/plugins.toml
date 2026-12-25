@@ -37,6 +37,10 @@ export ZENO_HOME="$HOME/.config/zeno"
 export ZENO_ENABLE_SOCK=1
 # cwd の Node プロジェクトの node_modules を書き換えないよう、固定 cwd で起動するラッパー
 export ZENO_SERVER_BIN="$ZENO_HOME/bin/zeno-server"
+# zeno は読み込み時にシェルの cwd で deno cache --node-modules-dir=auto を実行する。
+# cwd が Node プロジェクトだと node_modules/.deno/ を作って pnpm のリンクを張り替えるため、
+# 実行させない。依存はサーバーの起動時に zeno 本体のディレクトリへ入る。
+export ZENO_DISABLE_EXECUTE_CACHE_COMMAND=1
 export ZENO_COMPLETION_FALLBACK=expand-or-complete
 
 function zeno-ghq-cd-post-hook-impl() {

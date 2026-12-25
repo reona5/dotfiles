@@ -124,6 +124,13 @@
 !/skills/
 !/skills/**
 
+# クラウドのスレッドは ~/.claude を読まないので、クラウドで使う skill だけをここにも置く。
+!/.claude/
+/.claude/*
+!/.claude/THIRD_PARTY_LICENSES.md
+!/.claude/skills/
+!/.claude/skills/**
+
 !/AGENTS.md
 !/CLAUDE.md
 !/changelog.config.js

@@ -4,6 +4,8 @@
 
 Machine-specific helpers belong in `.bin.local/` so they are not symlinked automatically.
 
+Custom agent skills live in `skills/` (or `.config/claude/skills/` for Claude-only ones). Cloud threads do not read `~/.claude`, so `.claude/skills/` symlinks the ones that work there; add a symlink when a new skill should be available in the cloud. `grilling` and `pr` in that directory are copies from mattpocock/skills, refreshed by `mise bootstrap`. Skills must use `gh api` (REST): cloud threads reject `gh pr` and `gh issue`.
+
 ## Build, Test, and Development Commands
 
 Use `mise bootstrap -n` to preview without applying, or `mise bootstrap --only dotfiles` / `--skip packages` to run parts. On a fresh machine without Homebrew or mise, run `.bin/install.sh`, which seeds Homebrew and mise before handing off to `mise bootstrap`.

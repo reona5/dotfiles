@@ -42,17 +42,20 @@ after `<summary>...</summary>`** and before `</details>` — keep those blank li
 ## 3. Confirm and post ✋
 
 Show me the assembled body, then ask a yes/no confirmation before posting, with
-**Yes as the recommended default** — use AskUserQuestion and list the "Yes, post to
+**Yes as the recommended default** — use the selection dialog (`AskUserQuestion`, or
+`request_decision` in a Claude project thread) and list the "Yes, post to
 issue #N" option first, marked `(推奨)`. On **Yes**, write the body to a temp file
 and post it:
 
 ```sh
-~/.claude/skills/to-ticket/post-comment.sh <body-file>
+<skill-dir>/post-comment.sh <body-file> [issue-number]
 ```
+
+`<skill-dir>` is the directory holding this SKILL.md.
 
 Report the comment URL it prints. On **No**, leave the document in the
 conversation and offer to revise it. Do not post.
 
 If the branch has no resolvable issue number, the script fails with a message —
-in that case ask me for the issue number and post with
-`gh issue comment <num> --body-file <file>` instead, after the same confirmation.
+in that case ask me for the issue number and pass it as the second argument, after the
+same confirmation. Branches in cloud threads (`claude/...`) never encode one.

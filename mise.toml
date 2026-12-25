@@ -372,6 +372,8 @@ done
   # grilling はインタビュー本体の primitive。自作の grill-me / grill-with-docs / deliver が Skill tool で呼ぶ。
   "command -v gh >/dev/null 2>&1 && gh skill install mattpocock/skills skills/productivity/grilling --agent claude-code --scope user --force && gh skill install mattpocock/skills skills/productivity/grilling --agent codex --scope user --force || true",
   "command -v gh >/dev/null 2>&1 && gh skill install mattpocock/skills skills/engineering/pr --agent claude-code --scope user --force && gh skill install mattpocock/skills skills/engineering/pr --agent codex --scope user --force || true",
+  # クラウドのスレッド用に、リポジトリの .claude/skills/ にも同じ版を写す。差分が出たらコミットする。
+  "command -v gh >/dev/null 2>&1 && gh skill install mattpocock/skills skills/productivity/grilling --agent claude-code --scope project --force && gh skill install mattpocock/skills skills/engineering/pr --agent claude-code --scope project --force || true",
   "command -v gh >/dev/null 2>&1 && gh skill install mattpocock/skills skills/engineering/retro --agent claude-code --scope user --force && gh skill install mattpocock/skills skills/engineering/retro --agent codex --scope user --force || true",
   "command -v gh >/dev/null 2>&1 && gh skill install mattpocock/skills skills/productivity/writing-for-agents --agent claude-code --scope user --force && gh skill install mattpocock/skills skills/productivity/writing-for-agents --agent codex --scope user --force || true",
   "command -v gh >/dev/null 2>&1 && gh skill install coji/natural-japanese natural-japanese --agent claude-code --scope user --force && gh skill install coji/natural-japanese natural-japanese --agent codex --scope user --force || true",

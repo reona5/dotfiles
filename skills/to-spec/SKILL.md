@@ -13,8 +13,11 @@ Branches here often encode a GitHub issue number (e.g. `feat/2105-insight-index`
 Run this and read its output:
 
 ```sh
-~/.claude/skills/to-spec/resolve-issue.sh
+<skill-dir>/resolve-issue.sh [issue-number]
 ```
+
+`<skill-dir>` is the directory holding this SKILL.md. Pass the number when I named an
+issue; branches in cloud threads (`claude/...`) never encode one.
 
 - If it prints an issue, use its 完成の定義 (acceptance criteria) for the spec's
   「完成の定義との対応」 section.

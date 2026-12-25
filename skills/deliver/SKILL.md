@@ -17,16 +17,20 @@ Branches here often encode a GitHub issue number (e.g. `feat/2105-insight-index`
 Run this and read its output:
 
 ```sh
-~/.claude/skills/deliver/resolve-issue.sh
+<skill-dir>/resolve-issue.sh [issue-number]
 ```
+
+`<skill-dir>` is the directory holding this SKILL.md. Pass the number when I named an
+issue; branches in cloud threads (`claude/...`) never encode one.
 
 - If it prints an issue, treat its title / body / 完成の定義 (acceptance criteria) /
   タスク / comments as the source of truth for what the work must accomplish. This
   issue is also where the spec will be posted (step 4).
 - If it prints nothing (on the default branch, no number in the branch name, or the
-  fetch failed): ask me for the issue number, fetch it with `gh issue view`, and —
-  if we're not on a work branch yet — create one named `<type>/<number>-<short-slug>`
+  fetch failed): ask me for the issue number, rerun the script with it, and —
+  if we're not on a work branch yet and the session doesn't prescribe one — create one named `<type>/<number>-<short-slug>`
   so the rest of the flow (and its scripts) can resolve the issue from the branch.
+  On any other branch, pass the number to the scripts explicitly.
   If there is genuinely no issue, say so and offer to run the flow anyway with the
   spec staying in the conversation (step 4 is skipped).
 
@@ -41,7 +45,8 @@ continuing — this replaces grilling's rounds. Asking multiple questions at onc
 bewildering. Still work the design tree: the next question comes from the frontier.
 
 Put each question through the selection dialog the harness provides — `AskUserQuestion`
-in Claude Code, the `questionnaire` tool in pi — with 2-4 concrete options and your
+in Claude Code, `request_decision` in a Claude project thread, the `questionnaire` tool
+in pi — with 2-4 concrete options and your
 recommendation first. A decision I can settle with one keystroke beats a paragraph of
 prose I have to reply to. Fall back to plain text only when no such tool exists.
 
@@ -94,11 +99,12 @@ GitHub only renders the markdown inside `<details>` if there is a **blank line
 after `<summary>...</summary>`** and before `</details>` — keep those blank lines.
 
 Ask a yes/no confirmation before posting, with **Yes as the recommended default**
-— use AskUserQuestion and list the "Yes, post to issue #N" option first, marked
+— use the selection dialog (`AskUserQuestion`, or
+`request_decision` in a Claude project thread) and list the "Yes, post to issue #N" option first, marked
 `(推奨)`. On **Yes**, write the body to a temp file and post it:
 
 ```sh
-~/.claude/skills/to-ticket/post-comment.sh <body-file>
+<skill-dir>/../to-ticket/post-comment.sh <body-file> [issue-number]
 ```
 
 Report the comment URL it prints. On **No**, revise the spec with me and re-ask.
@@ -152,14 +158,16 @@ This single confirmation covers commit, push, and PR creation. Once I approve:
 
 ```sh
 git push -u origin "$(git branch --show-current)"
-gh pr create --assignee @me --title "<title>" --body-file <body-file>
-gh api --method POST \
-  "repos/{owner}/{repo}/pulls/$(gh pr view --json number -q .number)/requested_reviewers" \
+pr=$(gh api --method POST "repos/{owner}/{repo}/pulls" -f title="<title>" \
+  -f head="$(git branch --show-current)" -f base="<base>" -F body=@<body-file> --jq .number)
+gh api --method POST "repos/{owner}/{repo}/issues/$pr/assignees" \
+  -f "assignees[]=$(gh api user --jq .login)" --jq .html_url
+gh api --method POST "repos/{owner}/{repo}/pulls/$pr/requested_reviewers" \
   -f 'reviewers[]=copilot-pull-request-reviewer[bot]'
 ```
 
-The `gh api` call is how you request a **Copilot review** — `--reviewer` on
-`gh pr create` does not accept the bot. If the call fails (Copilot review not
+Use `gh api` rather than `gh pr` / `gh issue` throughout: cloud threads reject the GraphQL
+those rely on. The last call requests a **Copilot review**. If the call fails (Copilot review not
 enabled on the repo), report it and continue; don't block the flow on it.
 
 ## 7. Parallel code review
@@ -215,6 +223,10 @@ done
 wait
 ```
 
+If `codex` isn't installed (cloud threads), run each axis in its own Claude subagent
+instead, with that axis's prompt file as its whole brief, and tell me that no GPT review
+ran. Correctness then needs only the one Claude run.
+
 Correctness runs on the stronger model set in `~/.codex/review-correctness.config.toml`;
 the other axes use the default `model` in `~/.codex/config.toml`. Model choice lives
 in those files, not in this command.
@@ -228,7 +240,7 @@ While codex runs, Copilot is reviewing too. Once all five reviews return,
 fetch its comments and merge them into the same pool:
 
 ```sh
-gh api "repos/{owner}/{repo}/pulls/$(gh pr view --json number -q .number)/comments" \
+gh api "repos/{owner}/{repo}/pulls/<pr-number>/comments?per_page=100" \
   --jq '.[] | select(.user.login | startswith("copilot")) | "\(.path):\(.line // .original_line) — \(.body)"'
 ```
 
@@ -258,7 +270,8 @@ so in your presentation, but the finding still goes to step 8.
 
 Put **every Act on and Consider finding to me individually with AskUserQuestion** —
 one question per finding, batching up to 4 findings per call (the tool's limit)
-until all have been asked. Each question carries:
+until all have been asked. In a Claude project thread, use `request_decision`, one
+finding per card. Each question carries:
 
 - `question`: the finding's one-line claim and its failure scenario
 - `header`: `file:line` (truncated to fit)
@@ -287,4 +300,5 @@ Once the fixes are pushed, ask me whether to run `/retro` on this session (it's
 user-invoked, so suggest it — don't try to call it). Mention what would feed it:
 findings from step 8 that a deterministic check (linter rule, pre-commit hook, CI
 job) could have caught, and anything the Standards reviewer flagged that ought to be
-written down as a repo standard. Skipping is fine; the flow is done either way.
+written down as a repo standard. If `/retro` isn't installed here (cloud threads), skip this step.
+Skipping is fine; the flow is done either way.

@@ -15,8 +15,11 @@ Branches here often encode a GitHub issue number (e.g. `feat/2105-insight-index`
 Before grilling, run this and read its output:
 
 ```sh
-~/.claude/skills/grill-with-docs/resolve-issue.sh
+<skill-dir>/resolve-issue.sh [issue-number]
 ```
+
+`<skill-dir>` is the directory holding this SKILL.md. Pass the number when I named an
+issue; branches in cloud threads (`claude/...`) never encode one.
 
 - If it prints an issue, treat that issue's title / body / 完成の定義 (acceptance
   criteria) / タスク / comments as the source of truth for what the work must
@@ -36,7 +39,8 @@ continuing — this replaces grilling's rounds. Asking multiple questions at onc
 bewildering. Still work the design tree: the next question comes from the frontier.
 
 Put each question through the selection dialog the harness provides — `AskUserQuestion`
-in Claude Code, the `questionnaire` tool in pi — with 2-4 concrete options and your
+in Claude Code, `request_decision` in a Claude project thread, the `questionnaire` tool
+in pi — with 2-4 concrete options and your
 recommendation first. A decision I can settle with one keystroke beats a paragraph of
 prose I have to reply to. Fall back to plain text only when no such tool exists.
 
@@ -81,12 +85,13 @@ When we reach shared understanding:
    after `<summary>...</summary>`** and before `</details>` — keep those blank lines.
 2. Show me the assembled body in the conversation.
 3. Ask a yes/no confirmation before posting, with **Yes as the recommended default**
-   — use AskUserQuestion and list the "Yes, post to issue #N" option first, marked
+   — use the selection dialog (`AskUserQuestion`, or
+   `request_decision` in a Claude project thread) and list the "Yes, post to issue #N" option first, marked
    `(推奨)`. Question: "Post the 設計資料 as a comment on issue #N?"
 4. On **Yes**: write the body to a temp file and post it:
 
    ```sh
-   ~/.claude/skills/grill-with-docs/post-doc.sh <body-file>
+   <skill-dir>/post-doc.sh <body-file> [issue-number]
    ```
 
    Report the comment URL it prints.

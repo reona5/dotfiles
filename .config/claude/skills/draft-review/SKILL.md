@@ -11,7 +11,7 @@ description: Draft a pending GitHub PR review in reona5's own review style (shie
 
 指摘の元（`/code-review` の結果やユーザーの指示）は、手元の作業ツリーを読んで書かれていることがある。手元は別のブランチのことが多く、行番号や中身が PR とずれる。
 
-- `gh pr view <n> --json headRefOid,author,headRefName` で PR の最新コミットと作者を取る
+- `gh api repos/<owner>/<repo>/pulls/<n> --jq '{headRefOid: .head.sha, author: .user.login, headRefName: .head.ref}'` で PR の最新コミットと作者を取る。クラウドでは `gh pr` が拒否されるので使わない
 - `git fetch origin <headRefName>` のあと、該当ファイルは `git show <headRefOid>:<path>` で読む（作業ツリーは読まない）
 - 指摘ごとに、そのコードが PR の最新コミットにあり、PR の変更に関係するかを確かめる。行番号は PR 側に合わせて付け直す
 - 仕様や業務の流れ次第で問題かどうかが変わる指摘は、ask にして確かめる形にする

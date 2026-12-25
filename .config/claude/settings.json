@@ -1,4 +1,8 @@
 {
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "allow": [
       "WebSearch",
@@ -193,13 +197,13 @@
       }
     }
   },
-  "language": "japanese",
   "outputStyle": "Plain Japanese",
+  "language": "japanese",
   "sandbox": {
     "enabled": true,
-    "autoAllowBashIfSandboxed": false,
-    "allowUnsandboxedCommands": false,
     "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": true,
     "network": {
       "allowedDomains": [
         "github.com",
@@ -221,7 +225,6 @@
         "*.anthropic.com",
         "*.ts.net"
       ],
-      "strictAllowlist": true,
       "allowUnixSockets": [
         "~/.gnupg/S.gpg-agent",
         "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock",
@@ -238,13 +241,19 @@
         "/etc/ssl/cert.pem",
         "/private/etc/ssl/cert.pem",
         "/opt/homebrew/etc/ca-certificates/cert.pem",
-        "/opt/homebrew/share/ca-certificates/cacert.pem"
+        "/opt/homebrew/share/ca-certificates/cacert.pem",
+        "~/.ssh/config",
+        "~/.ssh/known_hosts"
       ]
-    }
+    },
+    "excludedCommands": [
+      "gh *"
+    ]
   },
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
+  "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
   "autoMode": {
     "allow": [
@@ -285,10 +294,5 @@
       "**Org-specific CLIs**: `mise` (bootstrap/tool management), `mas`, `ghq`, `herdr` and `herdr-remote`, `moshi` / `moshi-hook`, `actionlint`, `jj`, `ni`/`nr`, `cld`, `op`, `tailscale`",
       "**Routine under repo prefix**: routine work is confined to `~/src/github.com/reona5/` (ghq layout); `mise bootstrap`, `mise -n` previews and `actionlint` runs in the dotfiles checkout are the everyday loop"
     ]
-  },
-  "remoteControlAtStartup": true,
-  "attribution": {
-    "commit": "",
-    "pr": ""
   }
 }

@@ -313,17 +313,22 @@ fi
 # Gyazo の cask は pkg を自動では実行しない形（installer manual）で宣言されている。mise の
 # brew-cask はこの形を扱えず、未導入のマシンでは dry-run の時点で packages 全体が落ちる。
 # brew も pkg を Caskroom に置くだけなので、続けて installer で入れる（要 sudo）。
+# pkg の postinstall は、アプリを置いた直後に gyazo:// を開く。未導入のマシンでは root から見て
+# この URL を開くアプリがまだ登録されておらず、installer が失敗する。置かれたアプリを root で
+# 登録してからやり直すと通る。
 # 更新はアプリ自身が行う。sudo が使えない実行では、案内だけ出して先に進める。
 if [ ! -d "/Applications/Gyazo.app" ] && command -v brew >/dev/null 2>&1; then
-  if sudo -n true 2>/dev/null; then
-    if brew install --cask gyazo; then
-      sudo installer -pkg "$(brew --caskroom)"/gyazo/*/Gyazo-*.pkg -target / \
-        || echo "Gyazo: installer failed. Re-run \`sudo -v && mise run bootstrap\`."
-    else
-      echo "Gyazo: brew install failed. Re-run \`sudo -v && mise run bootstrap\`."
-    fi
-  else
+  if ! sudo -n true 2>/dev/null; then
     echo "Gyazo: skipped (sudo unavailable). Run \`sudo -v && mise run bootstrap\` to install."
+  elif ! brew install --cask gyazo; then
+    echo "Gyazo: brew install failed. Re-run \`sudo -v && mise run bootstrap\`."
+  else
+    lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+    for pkg in "$(brew --caskroom)"/gyazo/*/Gyazo-*.pkg; do
+      sudo installer -pkg "$pkg" -target / \
+        || { sudo "$lsregister" -f /Applications/Gyazo*.app && sudo installer -pkg "$pkg" -target /; } \
+        || echo "Gyazo: installer failed. Open $pkg to finish."
+    done
   fi
 fi
 ''',
